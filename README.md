@@ -1,17 +1,79 @@
 # IoT-Klausur – Vorlagen für den Raspberry Pi
 
 Vorbereitung für die Klausur *Practical IoT with Raspberry Pi* (UPM, ETSIDI).
-Klausur: **1:30 h am Pi, Notizen und Internet erlaubt**, 10 Punkte.
+Klausur: **10.12., 12:00 – 1 Stunde, einzeln am Pi. Notizen und Internet erlaubt, kein Chat / keine KI.**
+„You must know how to set it up and use it“ → Abschnitt 0 (Pi einrichten) sicher können.
+
+### Zeitplan für 60 Minuten
+| Minute | |
+|---|---|
+| 0–8 | Pi läuft, Netzwerk, SSH, Repo klonen, `setup_pi.sh`, Sense-HAT-Test |
+| 8–15 | Pflichtaufgabe (JSON) – Vorlage anpassen, laufen lassen, abgeben |
+| 15–55 | Wahlaufgaben, je ~13 min. **Erst die sicheren** (MQTT, Flask), dann der Rest |
+| 55–60 | Alle Dateien gespeichert und benannt? Programme einmal laufen lassen |
+
+Hängst du an einer Aufgabe länger als 15 min fest: weiter zur nächsten, Teilpunkte mitnehmen.
+
+---
+
+## 0. Den Pi einrichten (das wird geprüft)
+
+**SD-Karte vorbereiten** (falls nötig) mit dem *Raspberry Pi Imager*:
+Gerät wählen → *Raspberry Pi OS* → SD-Karte → **„Einstellungen bearbeiten“**: Hostname
+(`raspberrypi`), Benutzer + Passwort, WLAN (SSID, Passwort, Land `ES`), Reiter *Dienste*:
+**SSH aktivieren**. Schreiben, Karte in den Pi, Strom an (erster Start dauert ~1–2 min).
+
+**Verbinden**
+```bash
+ping raspberrypi.local          # vom Laptop: antwortet der Pi? (Laptop im selben Netz!)
+ssh pi@raspberrypi.local        # oder ssh <user>@<ip>
+hostname -I                     # auf dem Pi: eigene IP (mit Monitor + Tastatur)
+sudo nmtui                      # auf dem Pi: WLAN auswählen (Menü)
+nmcli dev wifi connect "SSID" password "PASSWORT"    # dasselbe als Befehl
+```
+
+**Schnittstellen und Pakete**
+```bash
+sudo raspi-config               # Interface Options → I2C an (Sense HAT), SSH, VNC, SPI
+sudo apt update
+sudo apt install -y git sense-hat mosquitto mosquitto-clients python3-venv
+```
+
+**Testen**
+```bash
+python3 -c "from sense_hat import SenseHat; s=SenseHat(); print(s.get_temperature()); s.show_message('OK')"
+i2cdetect -y 1                  # Sense HAT erkannt? (Adressen wie 1c, 39, 5c, 5f, 6a)
+pinout                          # GPIO-Belegung anzeigen
+```
+
+**Python-Pakete:** `pip install` direkt gibt auf neuem Raspberry Pi OS den Fehler
+`externally-managed-environment` → **venv** verwenden (macht `setup_pi.sh`):
+```bash
+python3 -m venv --system-site-packages .venv   # sieht trotzdem sense_hat aus apt
+source .venv/bin/activate
+pip install paho-mqtt flask requests
+```
+
+**Eigener MQTT-Broker auf dem Pi** (wenn der öffentliche nicht geht):
+```bash
+sudo systemctl enable --now mosquitto           # starten + bei jedem Boot
+# Mosquitto 2 hört nur auf localhost. Für andere Geräte (Laptop) freigeben:
+echo -e "listener 1883\nallow_anonymous true" | sudo tee /etc/mosquitto/conf.d/local.conf
+sudo systemctl restart mosquitto
+```
+
+**Sonstiges:** `sudo reboot`, `sudo shutdown -h now` (vor Strom aus!), `ls`, `cd`, `nano datei.py`,
+`python3 datei.py`, Strg+C beendet ein Programm, `scp datei.py pi@raspberrypi.local:~/` kopiert eine Datei.
 
 Alle Programme sind getestet: auf dem Pi mit Sense HAT, auf dem Laptop ohne
 (dort simuliert [`fake_sense_hat.py`](code/fake_sense_hat.py) die Werte und gibt die LEDs als Text aus).
 
 ---
 
-## 1. In der Klausur: auf den Pi holen (5 Minuten)
+## 1. In der Klausur: dieses Repo auf den Pi holen
 
 ```bash
-ssh pi@<ip-des-pi>                       # Passwort im Labor: raspberry
+ssh pi@<ip-des-pi>                       # Laborstandard: pi / raspberry
 git clone https://github.com/Frieder03/iot-klausur.git
 cd iot-klausur
 bash setup_pi.sh                         # installiert paho-mqtt, flask, requests
@@ -35,6 +97,8 @@ Dateien bearbeiten: `nano datei.py` (Strg+O speichern, Strg+X beenden), oder VS 
 | MQTT | JSON (Name + Float) senden/empfangen (2,5 P.), **LED 2 s** pro Nachricht (1,5 P.) | JSON nur senden, wenn **T < 12 °C**, zweites Programm zeigt es an (3 P.) |
 | Cloud (REST-Client) | alle 5 s JSON zu **Altair** hochladen, dann echte Temperatur + Datum (3 P.) | alle 5 s JSON zu **ThingSpeak**, letzten Eintrag lesen (3 P.) |
 | Flask (REST-Server) | **GET** Beschleunigungssensor im Browser (3 P.) | **POST** Rotation der LED-Matrix (0/90/180/270) + Testnachricht (3 P.) |
+
+(Beide Altklausuren hatten 1:30 h – diesmal ist es **1 h**, also vermutlich weniger oder kürzere Aufgaben.)
 
 **Muster:** immer dieselben 4–5 Themen, 2021 war das Format „1 Pflichtaufgabe + 3 von 4 wählen“.
 Immer mit dem **Sense HAT**, immer **JSON**, Topic wie `ETSIDI/ID`, beliebiger Broker.

@@ -1,6 +1,6 @@
 # Übungsklausur (Prognose, im Stil von Dez. 2019 / Dez. 2021)
 
-Zeit: 1:30 h · Notizen und Internet erlaubt · max. 10 Punkte.
+Zeit: 1 h (echte Klausur) · Notizen und Internet erlaubt, keine KI · max. 10 Punkte.
 Erst selbst versuchen, dann unten in den Lösungshinweisen nachschauen.
 
 ---
