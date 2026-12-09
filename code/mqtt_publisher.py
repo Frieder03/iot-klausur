@@ -47,7 +47,7 @@ try:
 except KeyboardInterrupt:
     print("\nStopped.")
 finally:
-    if client.is_connected():
+    if client.is_connected():   # without a connection publish() fails -> crash
         client.publish(f"{config.TOPIC}/status", "offline", qos=1, retain=True).wait_for_publish(2)
     client.disconnect()
     client.loop_stop()

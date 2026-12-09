@@ -6,9 +6,7 @@
 """
 import os
 import sys
-
 import requests
-
 
 def get_time(zone="Europe/Madrid"):
     response = requests.get("https://timeapi.io/api/Time/current/zone",
